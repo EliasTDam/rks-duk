@@ -8,10 +8,24 @@
 #include "RTClib.h"
 RTC_DS3231 rtc; //Create the RTC object
 
+//Soundboard library
+#include "Adafruit_Soundboard.h"
+#define SFX_RST 5 //Reset pin, use sfx.reset() command
+//Initiate UART communication, no reset pin (-1)
+Adafruit_Soundboard sfx(&Serial1, NULL, SFX_RST);
+
 //OLED I2C address
 #define OLED_ADDRESS 0x3c
 //128 width and 64 height of screen, -1 means no reset wire on the module
 Adafruit_SH1106G display(128, 64, &Wire, -1);
+
+//SFX board
+bool act = 0; //Activity pin on SFX board, low when playing
+bool ring = 0; //Start ringing
+uint track = 0; //Track selector (0-3)
+uint volume = 0; //Volume of SFX board. 0-204 in 2-step increments
+bool volUp = 0;
+bool volDown = 0;
 
 //Buttons
 bool upbutton = 0;
@@ -22,18 +36,25 @@ bool testbutton = 0;
 
 //Time adjustment
 bool setTime = 0;     //Updates set time values to RTC
-uint setYear = 2027;     //YYYY
+uint setYear = 2027;  //YYYY
 uint setMonth = 1;    //MM
 uint setDay = 1;      //DD
 uint setHour = 0;     //HH
 uint setMinute = 0;   //MM
 uint setSecond = 0;   //SS
 
+bool previousbutton;
+unsigned long timerstart = 0;
+unsigned long timerlenght = 3000;
+bool timerRunning = 0;
+uint menu = 0;
+
 //--------------------------------------------------//
 
 //Runs once on startup
 void setup() {
   Serial.begin(9600); //start USB <-> PC serial port
+  Serial1.begin(9600); //start UART communication to SFX board
 
   //Start RTC module communication
   if (!rtc.begin()) {
@@ -49,6 +70,7 @@ void setup() {
   pinMode(2, INPUT_PULLUP);
   pinMode(3, INPUT_PULLUP);
   pinMode(4, INPUT_PULLUP);
+  pinMode(6, INPUT_PULLUP);
 
 
   //Start OLED display
@@ -80,13 +102,40 @@ char timeBuffer[] = "hh:mm:ss";
 char weekdayBuffer[] = "DDD";
 
   //Hardware input here
-  upbutton = !digitalRead(0);
-  downbutton = !digitalRead(1);
+  upbutton    = !digitalRead(0);
+  downbutton  = !digitalRead(1);
   enterbutton = !digitalRead(2);
-  exitbutton = !digitalRead(3);
-  testbutton = !digitalRead(4);
+  exitbutton  = !digitalRead(3);
+  testbutton  = !digitalRead(4);
+  act         = !digitalRead(6);
  
   //Main program here
+
+
+  //Adjust volume
+  if (act == 0 && volUp == 1 || volDown == 1) {
+    if (volUp == 1) {
+      for (uint a = 0; a < 6; a++) {
+        volume = sfx.volUp();
+      }
+    }
+    if (volDown ==1) {
+      for (uint a = 0; a < 6; a++) {
+        volume = sfx.volDown();
+      }
+    }
+    Serial.print("Volume: ");
+    Serial.print(volume);
+    Serial.println();
+  }
+
+  //Play SFX
+  if (ring == 1 && act == 0) {
+    sfx.playTrack(track);
+  }
+  if (act == 1) {
+    Serial.println("Playing audio!");
+  }
 
   //Time adjustment
   setYear = constrain(setYear, 2000, 2099);
@@ -95,12 +144,13 @@ char weekdayBuffer[] = "DDD";
   setHour = constrain(setHour, 0, 23);
   setMinute = constrain(setMinute, 0, 59);
   setSecond = constrain(setSecond, 0, 59);
-  if(setTime == 1){
+  if (setTime == 1){
     rtc.adjust(DateTime(setYear, setMonth, setDay, setHour, setMinute, setSecond)); //YYYY, MM, DD, HH, MM, SS
     Serial.println("new time set!");
   }
   
 
+  //Homepage
   //refresh/clear screen
   display.clearDisplay();
 
@@ -109,8 +159,45 @@ char weekdayBuffer[] = "DDD";
   display.setTextSize(2);
   display.setTextColor(SH110X_WHITE);
   display.println(nowtime.toString(fullBuffer));
+
+  //Enter settings page
+  if (enterbutton == 1 && previousbutton == 0) {
+    timerstart = millis();
+    timerRunning = true;
+    Serial.println(timerstart);
+    }
+
+  previousbutton = enterbutton;
+  Serial.println(timerRunning);
+
+  if (timerRunning && enterbutton && millis() >= timerstart + timerlenght) {
+    timerRunning = false;
+    timerstart = 0;
+    menu = 1;
+    }
+  if (exitbutton == 1) {
+    menu = 0;
+  }
+
+
   //Send output here
+  switch (menu) {
+    case 0: { //Homepage
+       display.clearDisplay();
+
+       DateTime nowtime = rtc.now(); //updates "nowtime" variable to current time from RTC
+       display.setCursor(0,0);
+       display.setTextSize(2);
+       display.setTextColor(SH110X_WHITE);
+       display.println(nowtime.toString(fullBuffer));
+      break;
+    }
+    case 1: { //Settings page
+      display.clearDisplay();
+      break;
+    }
+  }
+
   display.display();
-  delay(10);
 
 }
