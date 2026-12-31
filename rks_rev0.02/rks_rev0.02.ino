@@ -10,7 +10,7 @@ RTC_DS3231 rtc; //Create the RTC object
 
 //Soundboard library
 #include "Adafruit_Soundboard.h"
-#define SFX_RST 5 //Reset pin, use sfx.reset() command
+#define SFX_RST -1 //Reset pin, use sfx.reset() command
 //Initiate UART communication, no reset pin (-1)
 Adafruit_Soundboard sfx(&Serial1, NULL, SFX_RST);
 
@@ -24,6 +24,7 @@ Adafruit_SH1106G display(128, 64, &Wire, -1);
 
 //Timers here
 OnDelay holdForSettings(1500);
+OnDelay holdForTest(1599);
 
 //SFX board
 bool act = 0; //Activity pin on SFX board, low when playing
@@ -53,6 +54,7 @@ uint setSecond = 0;   //SS
 uint menu = 0;
 uint selector1 = 1;
 uint selector2 = 1;
+uint selector3 = 1;
 bool pastup = 0;
 bool pastup2 = 0;
 bool pastdown = 0;
@@ -91,6 +93,7 @@ void setup() {
   display.begin(OLED_ADDRESS, true);
   display.clearDisplay(); //Clear OLED
   display.display(); //Transfer buffer to OLED
+
   //Boot text
   display.setCursor(0,0);
   display.setTextSize(2);
@@ -129,7 +132,7 @@ char weekdayBuffer[] = "DDD";
 
 
   //Adjust volume
-  if (act == 0 && volUp == 1 || volDown == 1) {
+  if (act == 0 && (volUp == 1 || volDown == 1)) {
     if (volUp == 1) {
       for (uint a = 0; a < 6; a++) {
         volume = sfx.volUp();
@@ -144,13 +147,27 @@ char weekdayBuffer[] = "DDD";
     Serial.print(volume);
     Serial.println();
   }
-
+  
+  holdForTest.update(testbutton);
+  if (holdForTest == 1 && pasttest == 0) {
+    ring = 1;
+  }
+  pasttest = testbutton;
   //Play SFX
   if (ring == 1 && act == 0) {
-    sfx.playTrack(track);
+    ring = 0; //Clear ring request
+
+    if (sfx.PlayTrack(track)) {
+      Serial.println("Playback request accepted");
+    }
+    else {
+      Serial.println("Playback request FAILED");
+    }
   }
   if (act == 1) {
     Serial.println("Playing audio!");
+    
+   
   }
 
   //Time adjustment
@@ -166,17 +183,6 @@ char weekdayBuffer[] = "DDD";
     setTime = 0; //Reset time setting
   }
   
-
-  //Homepage
-  //refresh/clear screen
-  display.clearDisplay();
-
-  DateTime nowtime = rtc.now(); //updates "nowtime" variable to current time from RTC
-  display.setCursor(0,0);
-  display.setTextSize(2);
-  display.setTextColor(SH110X_WHITE);
-  display.println(nowtime.toString(fullBuffer));
-
   //Enter setting page
   holdForSettings.update(enterbutton);
   if (holdForSettings == 1) {
@@ -195,7 +201,6 @@ char weekdayBuffer[] = "DDD";
 
 
 
-
   //Send output here
   switch (menu) {
     case 0: { //Homepage
@@ -206,6 +211,7 @@ char weekdayBuffer[] = "DDD";
        display.setTextSize(2);
        display.setTextColor(SH110X_WHITE);
        display.println(nowtime.toString(fullBuffer));
+       display.println(nowtime.toString(weekdayBuffer));
       break;
     }
     case 1: { //Settings page
@@ -245,7 +251,7 @@ char weekdayBuffer[] = "DDD";
       }
       pastdown = downbutton;
       selector1 = constrain(selector1, 1, 3);
-      Serial.println(selector1);
+      
 
       if (selector1 == 1 && enterbutton == 1 && pastenter == 0) {
         menu = 2; //set time menu
@@ -353,7 +359,7 @@ char weekdayBuffer[] = "DDD";
     }
       break;
     
-    case 3: {
+    case 3: { //Alarms page
       display.clearDisplay();
       display.setCursor(0,0);
       display.setTextSize(2);
@@ -362,13 +368,70 @@ char weekdayBuffer[] = "DDD";
     }
       break;
     
-    case 4: {
+    case 4: { //Bell sound page
       display.clearDisplay();
       display.setCursor(0,0);
       display.setTextSize(2);
       display.setTextColor(SH110X_WHITE);
       display.println("Bell Sound:");
-    }
+      //Submenus
+      display.setTextSize(1);
+      if (selector3 == 1) {
+        display.setTextColor(SH110X_BLACK, SH110X_WHITE);
+        display.println("Classic");
+        display.setTextColor(SH110X_WHITE);
+      }
+        else { display.println("Classic"); }
+      if (selector3 == 2) {
+        display.setTextColor(SH110X_BLACK, SH110X_WHITE);
+        display.println("Old Bell");
+        display.setTextColor(SH110X_WHITE);
+      }
+        else { display.println("Old Bell"); }
+      if (selector3 == 3) {
+        display.setTextColor(SH110X_BLACK, SH110X_WHITE);
+        display.println("Train Station");
+        display.setTextColor(SH110X_WHITE);
+      }
+        else { display.println("Train Station"); }
+      if (selector3 == 4) {
+        display.setTextColor(SH110X_BLACK, SH110X_WHITE);
+        display.println("Loud siren");
+        display.setTextColor(SH110X_WHITE);
+      }
+        else { display.println("Loud siren"); }
+
+      //Move the sound selector 
+      if (upbutton == 1 && pastup == 0) {
+        --selector3;
+      }
+      pastup = upbutton;
+      if (downbutton == 1 && pastdown == 0) {
+        ++selector3;
+      }
+      pastdown = downbutton;
+      selector3 = constrain(selector3, 1, 4);
+
+      //Track selected on enterpress
+      if (selector3 == 1 && enterbutton == 1 && pastenter == 0) {
+        track = 0; //Classic
+        menu = 1; //setting menu
+      }
+        else if (selector3 == 2 && enterbutton == 1 && pastenter == 0) {
+          track = 1; //Old Bell
+          menu = 1; //setting menu
+        }
+        else if (selector3 == 3 && enterbutton == 1 && pastenter == 0) {
+          track = 2; //Train Station
+          menu = 1; //setting menu
+        }
+        else if (selector3 == 4 && enterbutton == 1 && pastenter == 0) {
+          track = 3; //Loud Siren
+          menu = 1; //setting menu
+        }
+      pastenter = enterbutton;
+      }
+    
       break;
     }
   
