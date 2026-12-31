@@ -1,4 +1,10 @@
-### Grunnlag / Basic
+### Notater:
+
+RST pin på SFX kort kan brukes i tilfelle den stopper opp, men dropper det akkurat nå
+
+
+
+# Grunnlag / Basic
 
 
 
@@ -13,14 +19,19 @@
 
 
 
-* Kommunikasjon til Audio FX
+* ~~Kommunikasjon til Audio FX~~
 
-  * Start lydavspilling
-  * Juster Volum
+  * ~~Start lydavspilling~~
+  * ~~Juster Volum~~
 
 
 
 ### Interne funksjoner
+
+* Hjemmebilde
+* ~~innstilling meny~~
+
+
 
 * Sette en ny tid med knapper
 
@@ -35,5 +46,4 @@
 * Sammenligne gjeldende tid mot alarmtider
 
   * Unngå repeterende lyd aktiveringer, men sikre at den blir aktivert
-
 

@@ -41,7 +41,7 @@ bool exitbutton = 0;
 bool testbutton = 0;
 
 //Time adjustment
-bool setTime = 0;     //Updates set time values to RTC
+bool setTime = 0;     //Updates set time values to RTC. WARNING: do not hold on, bus overflow.
 uint setYear = 2027;  //YYYY
 uint setMonth = 1;    //MM
 uint setDay = 1;      //DD
@@ -52,8 +52,15 @@ uint setSecond = 0;   //SS
 //menu management
 uint menu = 0;
 uint selector1 = 1;
+uint selector2 = 1;
 bool pastup = 0;
+bool pastup2 = 0;
 bool pastdown = 0;
+bool pastdown2 = 0;
+bool pastenter = 0;
+bool pastexit = 0;
+
+bool pasttest = 0;
 
 //--------------------------------------------------//
 
@@ -156,6 +163,7 @@ char weekdayBuffer[] = "DDD";
   if (setTime == 1){
     rtc.adjust(DateTime(setYear, setMonth, setDay, setHour, setMinute, setSecond)); //YYYY, MM, DD, HH, MM, SS
     Serial.println("new time set!");
+    setTime = 0; //Reset time setting
   }
   
 
@@ -174,9 +182,18 @@ char weekdayBuffer[] = "DDD";
   if (holdForSettings == 1) {
     menu = 1;
   }
-  if (exitbutton == 1) {
+
+  //Exit button functions
+  if (exitbutton == 1 && pastexit == 0 && menu == 1) {
     menu = 0;
+    selector1 = 1;
   }
+    else if (exitbutton == 1 && pastexit == 0 && (menu == 2 || menu == 3 || menu == 4)) {
+      menu = 1;
+    }
+  pastexit = exitbutton;
+
+
 
 
   //Send output here
@@ -230,10 +247,136 @@ char weekdayBuffer[] = "DDD";
       selector1 = constrain(selector1, 1, 3);
       Serial.println(selector1);
 
+      if (selector1 == 1 && enterbutton == 1 && pastenter == 0) {
+        menu = 2; //set time menu
+      }
+        else if (selector1 == 2 && enterbutton == 1 && pastenter == 0) {
+          menu = 3; //Alarms menu
+        }
+        else if (selector1 == 3 && enterbutton == 1 && pastenter == 0) {
+          menu = 4; //Bell sound menu
+        }
+      pastenter = enterbutton;
+
+      break;
+
+    case 2: { //Set time page
+      display.clearDisplay();
+      display.setCursor(0,0);
+      display.setTextSize(2);
+      display.setTextColor(SH110X_WHITE);
+      display.println("SET TIME:");
+      if (selector2 == 1) {
+        display.println("YEAR");
+        display.println(setYear);
+        if (upbutton == 1 && pastup2 == 0) {
+          ++setYear;
+        }
+        pastup2 = upbutton;
+        if (downbutton == 1 && pastdown2 == 0) {
+          --setYear;
+        }
+        pastdown2 = downbutton;
+      }
+      else if (selector2 == 2) {
+        display.println("MONTH");
+        display.println(setMonth);
+        if (upbutton == 1 && pastup2 == 0) {
+          ++setMonth;
+        }
+        pastup2 = upbutton;
+        if (downbutton == 1 && pastdown2 == 0) {
+          --setMonth;
+        }
+        pastdown2 = downbutton;
+      }
+      else if (selector2 == 3) {
+        display.println("DAY");
+        display.println(setDay);
+        if (upbutton == 1 && pastup2 == 0) {
+          ++setDay;
+        }
+        pastup2 = upbutton;
+        if (downbutton == 1 && pastdown2 == 0) {
+          --setDay;
+        }
+        pastdown2 = downbutton;
+      }
+      else if (selector2 == 4) {
+        display.println("HOUR");
+        display.println(setHour);
+        if (upbutton == 1 && pastup2 == 0) {
+          ++setHour;
+        }
+        pastup2 = upbutton;
+        if (downbutton == 1 && pastdown2 == 0) {
+          --setHour;
+        }
+        pastdown2 = downbutton;
+      }
+      else if (selector2 == 5) {
+        display.println("MINUTE");
+        display.println(setMinute);
+        if (upbutton == 1 && pastup2 == 0) {
+          ++setMinute;
+        }
+        pastup2 = upbutton;
+        if (downbutton == 1 && pastdown2 == 0) {
+          --setMinute;
+        }
+        pastdown2 = downbutton;
+      }
+      else if (selector2 == 6) {
+        display.println("SECOND");
+        display.println(setSecond);
+        if (upbutton == 1 && pastup2 == 0) {
+          ++setSecond;
+        }
+        pastup2 = upbutton;
+        if (downbutton == 1 && pastdown2 == 0) {
+          --setSecond;
+        }
+        pastdown2 = downbutton;
+      }
+      else if (selector2 == 7) {
+        setTime = 1;
+        selector2 = 1;
+        menu = 1;
+      }
+
+    //Enter to next value
+    if (enterbutton == 1 && pastenter == 0) {
+      ++selector2;
+    }
+    pastenter = enterbutton;
+      }
+    }
+      break;
+    
+    case 3: {
+      display.clearDisplay();
+      display.setCursor(0,0);
+      display.setTextSize(2);
+      display.setTextColor(SH110X_WHITE);
+      display.println("ALARMS:");
+    }
+      break;
+    
+    case 4: {
+      display.clearDisplay();
+      display.setCursor(0,0);
+      display.setTextSize(2);
+      display.setTextColor(SH110X_WHITE);
+      display.println("Bell Sound:");
+    }
       break;
     }
+  
+
+  //Update the display
+  static unsigned long lastRefresh = 0;
+  if (millis() - lastRefresh >= 20) {
+   display.display();
+   lastRefresh = millis();
   }
-
-  display.display();
-
-}
+  }
