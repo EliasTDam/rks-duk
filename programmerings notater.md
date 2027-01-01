@@ -23,6 +23,7 @@ RST pin på SFX kort kan brukes i tilfelle den stopper opp, men dropper det akku
 
   * ~~Start lydavspilling~~
   * ~~Juster Volum~~
+  * UART komunikasjonsfeil? spenningsfall? dårlig kontakt? overflow?
 
 
 
@@ -33,13 +34,13 @@ RST pin på SFX kort kan brukes i tilfelle den stopper opp, men dropper det akku
 
 
 
-* Sette en ny tid med knapper
+* ~~Sette en ny tid med knapper~~
 
 
 
-* Lagring av alarmtider
+* Lagring av alarmtider (min 5 per dag)
 
-  * (friminutt start, friminutt lengde?)
+
 
 
 

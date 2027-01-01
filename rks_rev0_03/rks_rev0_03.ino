@@ -64,22 +64,17 @@ bool pastexit = 0;
 
 bool pasttest = 0;
 bool pastact = 0;
+
+bool RTCconnected = 0;
+bool OLEDconnected = 0;
+bool SFXconnected = 0;
 //--------------------------------------------------//
 
 //Runs once on startup
 void setup() {
-  Serial.begin(9600); //start USB <-> PC serial port
-  Serial1.begin(9600); //start UART communication to SFX board
+  delay(1000); //Let things power up before continuing
 
-  //Start RTC module communication
-  if (!rtc.begin()) {
-    Serial.println("RTC module not found");
-    while (1) {
-     Serial.println("RTC module connected"); 
-    }
-  }
-
-  //Digital inputs for buttons. 0 when connected to GND (NC)
+    //Digital inputs for buttons. 0 when connected to GND (NC)
   pinMode(0, INPUT_PULLUP);
   pinMode(1, INPUT_PULLUP);
   pinMode(2, INPUT_PULLUP);
@@ -87,21 +82,74 @@ void setup() {
   pinMode(4, INPUT_PULLUP);
   pinMode(6, INPUT_PULLUP);
 
+  Wire.begin(); //Start I2C bus
+  Serial.begin(9600); //Start USB <-> PC serial port
+  delay(1000); //Wait for PC connection
 
-  //Start OLED display
-  delay(500);
-  display.begin(OLED_ADDRESS, true);
+  //Start and check RTC module communication
+  for (uint a = 0; a <3; a++) {
+    if (rtc.begin()) {
+      RTCconnected = 1;
+      break;
+    }
+    else {
+      Serial.println("RTC module not found");
+      delay(100);
+    }
+  }
+  if (RTCconnected) {
+    Serial.println("RTC connected");
+    }
+    else {
+     Serial.println("RTC initialization failed (3 attempts)"); 
+    }
+
+
+  //Start and check OLED module communication
+  for (uint a = 0; a <3; a++) {
+    if (display.begin(OLED_ADDRESS, true)) {
+      OLEDconnected = 1;
+      break;
+    }
+    else {
+      Serial.println("OLED module not found");
+      delay(100);
+    }
+  }
+  if (OLEDconnected) {
+    Serial.println("OLED connected");
+    }
+    else {
+     Serial.println("OLED initialization failed (3 attempts)"); 
+    }
+
+
+  //start and check SFX module communication
+  Serial1.begin(9600); //Start UART communication to SFX board
+  if (!sfx.listFiles()) {
+    Serial.println("SFX module not found or no files found");
+  }
+  else { 
+    SFXconnected = 1;
+    Serial.println("SFX module connected");
+  }
+
+
   display.clearDisplay(); //Clear OLED
   display.display(); //Transfer buffer to OLED
 
   //Boot text
   display.setCursor(0,0);
-  display.setTextSize(2);
+  display.setTextSize(1);
   display.setTextColor(SH110X_WHITE);
-  display.println("system booting...");
+  display.println("System starting...");
+  if (RTCconnected == 0 || OLEDconnected == 0 || SFXconnected == 0) {
+    display.setCursor (0, 50);
+    display.println("Module communication error, try powercycle.");
+  }
 
   display.display(); //Transfer buffer to OLED
-  delay(2500); //Wait
+  delay(1500); //Wait
   display.clearDisplay(); //Clear OLED
   display.display(); //Transfer buffer to OLED
 }

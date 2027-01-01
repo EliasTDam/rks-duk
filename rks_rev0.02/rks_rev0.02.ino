@@ -87,7 +87,6 @@ void setup() {
   pinMode(4, INPUT_PULLUP);
   pinMode(6, INPUT_PULLUP);
 
-
   //Start OLED display
   delay(500);
   display.begin(OLED_ADDRESS, true);
